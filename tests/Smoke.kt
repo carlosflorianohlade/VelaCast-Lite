@@ -15,7 +15,7 @@ fun main() {
     check(clock.due(60000, 22000) == 120000L)
     check(clock.due(8000000, 25000) == 115000L)
     val ids = mutableSetOf<String>()
-    repeat(5) { cycle ->
+    repeat(6) { cycle ->
         val shown = java.util.concurrent.CountDownLatch(1)
         val engine = Engine { event,arg,_ ->
             if (event == -2 && arg in 0L..9999L) shown.countDown()
@@ -37,10 +37,22 @@ fun main() {
                     0 -> "OPTIONS * RTSP/1.0"
                     1 -> "GET /info RTSP/1.0"
                     2 -> "POST /pair-pin-start RTSP/1.0"
-                    3 -> "SETUP * RTSP/1.0"
+                    3, 5 -> "SETUP * RTSP/1.0"
                     else -> "GET / HTTP/1.1"
                 }
-                it.getOutputStream().write((query + "\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\n").toByteArray())
+                if (cycle == 5) {
+                    it.getOutputStream().write(
+                        "POST /pair-pin-start RTSP/1.0\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\n".toByteArray()
+                    )
+                    val input = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                    check(input.readLine()?.contains("200") == true)
+                    while (true) {
+                        val header = input.readLine() ?: error("Incomplete PIN response")
+                        if (header.isEmpty()) break
+                    }
+                    check(shown.await(1, java.util.concurrent.TimeUnit.SECONDS))
+                }
+                it.getOutputStream().write((query + "\r\nCSeq: 2\r\nContent-Length: 0\r\n\r\n").toByteArray())
                 val response = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
                 val status = response.readLine()
                 check(status != null && status.contains(if (cycle >= 3) "403" else "200")) { status ?: "no response" }
@@ -66,5 +78,5 @@ fun main() {
             }
         } finally { engine.stop(); engine.stop() }
     }
-    println("PASS  JNI lifecycle, local RTSP, receiver name, ephemeral identities, TXT, AVC/HEVC headers, timing")
+    println("PASS  JNI lifecycle, local RTSP, receiver name, PIN display alone denied SETUP, ephemeral identities, TXT, AVC/HEVC headers, timing")
 }

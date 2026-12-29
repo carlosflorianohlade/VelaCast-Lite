@@ -57,7 +57,7 @@ Use a distinct application ID for independently signed variants if desired.
 
 - scripts/test builds the actual native core and Kotlin JNI entry points for
   the host. It checks lifecycle, TXT fields, local discovery metadata, RTSP
-  OPTIONS and info, PIN callback, refusal of SETUP before PIN and refusal of
+  OPTIONS and info, PIN callback, refusal of SETUP before pairing, including after a PIN is displayed and refusal of
   HTTP. It also checks timing and Annex B configuration parsing. A separate C
   test covers private prefixes, sender selection, pairing message limits,
   invalid interfaces and native destination controls.
@@ -89,7 +89,7 @@ Use a distinct application ID for independently signed variants if desired.
    each distributed binary as described in [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.en.html#section6).
 
 The github.zip archive is the public project tree. The larger source archive
-also contains the three original native source archives and the Kotlin
+also contains the four locked native source archives and the Kotlin
 standard-library sources. Obtain the Kotlin compiler ZIP specified in
 sources.lock with scripts/fetch or supply it in build/downloads/kotlin.zip
 before using OFFLINE=1. The SDK and JDK are separate build tools.

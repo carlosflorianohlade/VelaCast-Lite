@@ -26,7 +26,7 @@ receiver lifetime. An address alone does not authenticate a device.
 The app generates a new PIN, local identifier and ephemeral pairing state
 for each listening session. A PIN request has a 60-second UI timeout and
 a budget of nine setup messages across the session. A completed PIN exchange
-is required on the same RTSP connection before SETUP. Playback also checks
+and a successful pair-verify are both required on the same RTSP connection before SETUP. Playback also checks
 the paired state. The idle discovery timeout is ten minutes. Leaving the
 foreground cancels playback, unregisters discovery and schedules server
 shutdown. An unpaired startup or reconnection may require pressing OK.
@@ -55,7 +55,10 @@ appears on the sender, including notifications. Consider enabling Focus.
 - The checked-in build transforms in [scripts/adapt.py](scripts/adapt.py)
   apply to pinned UxPlay sources. They restrict control to RTSP, limit a
   control request to 512 KiB and a mirror payload to 2 MiB, and gate SETUP
-  on the upstream PIN success event. They leave the pairing algorithms intact.
+  on both upstream success checks. The build uses the pairing module and
+  associated RTSP handlers from UxPlay commit 026f9ba alongside the 1.73.7
+  receiver. This incorporates the upstream PIN framing fix. Registered
+  clients are disabled. The application stores no trusted-client database.
   The JNI layer bounds media transfers. Queue capacity is 12 video and 48
   audio packets. A video backlog can stop the session.
 - The host integration test allows loopback only in the non-Android test

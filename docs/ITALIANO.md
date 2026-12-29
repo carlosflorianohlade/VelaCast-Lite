@@ -31,6 +31,6 @@ Vedi [come funzionano i controlli](../SECURITY.md).
 
 ## Stato della versione
 
-La versione 1.0.0-rc2 è destinata alle prove. La compilazione e i test su PC
+La versione 1.0.0-rc3 è destinata alle prove. La compilazione e i test su PC
 non attestano il funzionamento dei codec hardware, della duplicazione o della
 rotazione su un determinato modello di TV.

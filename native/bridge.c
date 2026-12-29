@@ -87,7 +87,6 @@ bool luma_paired(void *p) {
     emit(p, -3, 0, NULL, 0);
     return true;
 }
-static bool known(void *p, const char *key) { return false; }
 static void running(void *p, bool on) {
     Receiver *r = p;
     if (!on && atomic_exchange(&r->paired, false)) emit(p, -4, 0, NULL, 0);
@@ -150,7 +149,7 @@ JNIEXPORT jint JNICALL JNI(start)(JNIEnv *env, jobject self, jint ip, jint prefi
         .video_set_codec=codec, .audio_set_client_volume=initial, .audio_set_volume=volume,
         .conn_feedback=idle, .conn_reset=lost, .video_reset=reset, .video_pause=idle,
         .video_resume=idle, .mirror_video_running=running, .audio_flush=flush_audio,
-        .display_pin=display, .check_register=known
+        .display_pin=display
     };
     r->server = raop_init(&cb);
     if (!r->server) goto fail;

@@ -17,16 +17,31 @@ with tarfile.open("build/downloads/ux.tar.gz") as archive:
         if output.read_text() != text:
             output.write_text(text)
 
+    # Keep the stable receiver and use the upstream PIN/verification module
+    # as a unit. The vendor archive is checked against sources.lock by fetch.
+    with tarfile.open("build/downloads/upstream.tar.gz") as newer:
+        prefix = newer.getnames()[0].rstrip("/") + "/lib/"
+        for file in ("pairing.c", "pairing.h", "crypto.c", "crypto.h", "srp.c", "srp.h"):
+            data = newer.extractfile(prefix + file).read()
+            if (root / file).read_bytes() != data:
+                (root / file).write_bytes(data)
+        def pairing_handlers(text):
+            start = "static void\nraop_handler_pairsetup_pin("
+            end = "static void\nraop_handler_fpsetup("
+            return text[text.index(start):text.index(end)]
+        handlers = pairing_handlers(newer.extractfile(prefix + "raop_handlers.h").read().decode())
+    original_handlers = pairing_handlers(archive.extractfile(base + "raop_handlers.h").read().decode())
     adapt("raop_handlers.h", [
-        ('logger_log(raop->logger, LOGGER_DEBUG, "pair-pin-setup success\\n");',
-         'conn->pin_confirmed = luma_paired(raop->callbacks.cls);')
+        (original_handlers, handlers),
+        ("conn->registration_pending = false;", "conn->pin_confirmed = false;"),
+        ("conn->registration_pending = true;", "conn->pin_confirmed = luma_paired(raop->callbacks.cls);")
     ])
     adapt("raop.c", [
-        ("struct raop_conn_s {", "struct raop_conn_s {\n    bool pin_confirmed;"),
+        ("struct raop_conn_s {", "struct raop_conn_s {\n    bool pin_confirmed;\n    bool pin_key_ok;\n    bool pair_verified;"),
         ('#include "raop_handlers.h"', '#include "local.h"\n#include "raop_handlers.h"'),
         ("#define MAX_HDR_FIELDS 20", """
     if (strcmp(protocol, "RTSP/1.0") ||
-        (!strcmp(method, "SETUP") && !conn->pin_confirmed) ||
+        (!strcmp(method, "SETUP") && (!conn->pin_confirmed || !conn->pair_verified)) ||
         !luma_request(conn->remote, conn->remotelen, url)) {
         *response = http_response_create();
         http_response_init(*response, protocol, 403, "Forbidden");

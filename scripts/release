@@ -17,7 +17,7 @@ git archive --prefix=VelaCast-Lite/ --format=tar -o "$B/source.tar" HEAD
 tar --append --file="$B/source.tar" --owner=0 --group=0 --mtime="@$SOURCE_DATE_EPOCH" \
     --transform='s|^build/downloads/|VelaCast-Lite/build/downloads/|' \
     --transform='s|^build/vendor/kotlin/kotlinc/lib/|VelaCast-Lite/third-party-source/|' \
-    build/downloads/{ux,crypto,plist}.tar.gz build/vendor/kotlin/kotlinc/lib/kotlin-stdlib-sources.jar
+    build/downloads/{ux,upstream,crypto,plist}.tar.gz build/vendor/kotlin/kotlinc/lib/kotlin-stdlib-sources.jar
 gzip -n -c "$B/source.tar" > "$out/$name-source.tar.gz"
 cd "$out"
 sha256sum "$name.apk" "$name-source.tar.gz" "$name-github.zip" > SHA256SUMS

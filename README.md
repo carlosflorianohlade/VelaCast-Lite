@@ -11,14 +11,14 @@ press **OK** again to listen with a new identity.
 
 *Interface preview rendered on a desktop. The TV supplies its own system font.*
 
-**1.0.0-rc2** is a test release. Host tests and APK checks pass. End-to-end
+**1.0.0-rc3** is a test release. Host tests and APK checks pass. End-to-end
 pairing, audio, video, rotation and long playback on a physical TV remain
 unverified for this implementation.
 
 ## What it does
 
 - Uses the [original UxPlay receiver library](https://github.com/FDH2/UxPlay/tree/df67c212a433cf6dda3676dd40c097900d24e645)
-  with a small, documented Android policy layer. Kotlin handles discovery,
+  with the [upstream pairing update](https://github.com/FDH2/UxPlay/tree/026f9ba0a59d41002958e32f594c50d4be12c687) and Android network policy. Kotlin handles discovery,
   UI and playback through Android NSD, MediaCodec, SurfaceView and AudioTrack.
 - Requests up to 1920 × 1080 at 60 fps. A decoder capability check selects
   30 or 60 fps and enables HEVC where supported. The sender chooses the actual stream.
@@ -38,7 +38,7 @@ checkout with the SDK environment described in [BUILD.md](docs/BUILD.md).
 
 ```sh
 adb devices
-scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc2.apk
+scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc3.apk
 ```
 
 Connect both devices to the same trusted private network with multicast DNS
