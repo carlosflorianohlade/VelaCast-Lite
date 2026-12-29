@@ -138,7 +138,8 @@ JNIEXPORT jint JNICALL JNI(start)(JNIEnv *env, jobject self, jint ip, jint prefi
     char addr[18];
     snprintf(addr, sizeof(addr), "%02X:%02X:%02X:%02X:%02X:%02X", hw[0],hw[1],hw[2],hw[3],hw[4],hw[5]);
     int error = 0;
-    r->dns = dnssd_init("LumaCast", 8, (char *)hw, 6, &error, 1);
+    static const char name[] = "VelaCast Lite";
+    r->dns = dnssd_init(name, sizeof(name) - 1, (char *)hw, 6, &error, 1);
     if (!r->dns || error) goto fail;
     const int off[] = {0,1,4,5,13,15,16,17};
     for (size_t i=0; i<sizeof(off)/sizeof(*off); ++i) dnssd_set_airplay_features(r->dns,off[i],0);

@@ -26,7 +26,7 @@ internal class Welcome(context: Context) : View(context) {
         detail = value
         state = next
         visibility = if (next == State.WATCHING) GONE else VISIBLE
-        contentDescription = if (next == State.PIN) tr("Codice sulla TV","Code on TV") else "LumaCast"
+        contentDescription = if (next == State.PIN) tr("Codice sulla TV","Code on TV") else RECEIVER_NAME
         invalidate()
     }
 
@@ -95,7 +95,7 @@ internal class Welcome(context: Context) : View(context) {
         panel(96f,71f,33f,23f,5f,ice,2.7f)
         panel(104f,79f,33f,23f,5f,ink)
         panel(104f,79f,33f,23f,5f,white,2.7f)
-        label("LumaCast",153f,98f,29f,white,true)
+        label(RECEIVER_NAME,153f,98f,29f,white,true)
         val ready = state == State.READY
         val waiting = state == State.START || state == State.LINKED
         val pairing = state == State.PIN

@@ -41,11 +41,30 @@ fun main() {
                     else -> "GET / HTTP/1.1"
                 }
                 it.getOutputStream().write((query + "\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\n").toByteArray())
-                val status = it.getInputStream().bufferedReader().readLine()
+                val response = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                val status = response.readLine()
                 check(status != null && status.contains(if (cycle >= 3) "403" else "200")) { status ?: "no response" }
+                if (cycle == 1) {
+                    var length = 0
+                    while (true) {
+                        val line = response.readLine() ?: error("Incomplete headers")
+                        if (line.isEmpty()) break
+                        if (line.startsWith("Content-Length:", true))
+                            length = line.substringAfter(':').trim().toInt()
+                    }
+                    check(length in 1..524288)
+                    val body = CharArray(length)
+                    var pos = 0
+                    while (pos < length) {
+                        val read = response.read(body, pos, length - pos)
+                        check(read > 0)
+                        pos += read
+                    }
+                    check(String(body).contains(RECEIVER_NAME)) { "Receiver name mismatch" }
+                }
                 if (cycle == 2) check(shown.await(1,java.util.concurrent.TimeUnit.SECONDS))
             }
         } finally { engine.stop(); engine.stop() }
     }
-    println("PASS  JNI lifecycle, local RTSP, ephemeral identities, TXT, AVC/HEVC headers, timing")
+    println("PASS  JNI lifecycle, local RTSP, receiver name, ephemeral identities, TXT, AVC/HEVC headers, timing")
 }

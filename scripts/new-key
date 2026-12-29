@@ -5,5 +5,5 @@ dir=$(realpath -m "${LUMA_KEYS:?Set LUMA_KEYS to a private directory outside the
 [[ "$dir" != "$ROOT" && "$dir" != "$ROOT/"* && ! -e "$dir" ]] || exit 1
 mkdir -p "$dir"
 openssl rand -hex 32 > "$dir/password"
-keytool -genkeypair -alias release -dname 'CN=LumaCast Release' -keyalg RSA -keysize 3072 \
+keytool -genkeypair -alias release -dname 'CN=VelaCast Lite Release' -keyalg RSA -keysize 3072 \
     -validity 12000 -storetype PKCS12 -keystore "$dir/release.p12" -storepass:file "$dir/password"

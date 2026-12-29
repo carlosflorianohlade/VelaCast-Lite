@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/env.sh"
-apk=${1:-build/LumaCast.apk}
+apk=${1:-build/VelaCast-Lite.apk}
 apksigner verify --verbose --print-certs "$apk"
 zipalign -c -P 16 4 "$apk"
 python3 - "$apk" <<'PY'
@@ -16,6 +16,7 @@ def require(condition, message):
 apk = sys.argv[1]
 manifest = run("aapt", "dump", "badging", apk)
 require("package: name='dev.lumacast.tv'" in manifest, "Wrong application ID")
+require("application-label:'VelaCast Lite'" in manifest, "Wrong TV label")
 require("leanback-launchable-activity:" in manifest and "sdkVersion:'26'" in manifest, "TV manifest")
 require("application-debuggable" not in manifest, "Debug build")
 require(set(re.findall(r"uses-permission[^:]*: name='([^']+)'", manifest)) ==

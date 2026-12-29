@@ -40,7 +40,7 @@ the computer account. Losing them prevents in-place updates. The local
 password file is readable by its owner. Never commit or attach either file.
 
 ```sh
-export LUMA_KEYS="$HOME/.local/share/lumacast-release"
+export LUMA_KEYS="$HOME/.local/share/velacast-lite-release"
 scripts/new-key
 scripts/build
 scripts/verify
@@ -50,7 +50,7 @@ scripts/install SERIAL
 
 The last command installs and opens the app on the specified authorized
 target. Check the pairing prompt on the TV and disable debugging afterwards.
-The release APK is build/LumaCast.apk. The package is dev.lumacast.tv.
+The release APK is build/VelaCast-Lite.apk. The package remains dev.lumacast.tv to allow updates signed with the original key.
 Use a distinct application ID for independently signed variants if desired.
 
 ## Checks and limitations

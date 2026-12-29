@@ -13,7 +13,7 @@ with tarfile.open("build/downloads/ux.tar.gz") as archive:
                 raise RuntimeError(f"Unexpected upstream code in {name}")
             text = text.replace(match, replacement)
         output = root / name
-        text = "/* Modified for LumaCast: see scripts/adapt.py and SECURITY.md. */\n" + text
+        text = "/* Modified for VelaCast Lite: see scripts/adapt.py and SECURITY.md. */\n" + text
         if output.read_text() != text:
             output.write_text(text)
 

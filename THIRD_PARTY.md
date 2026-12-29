@@ -1,6 +1,6 @@
 # Provenance
 
-LumaCast is an independent Android TV application. It compiles the original
+VelaCast Lite is an independent Android TV application. It compiles the original
 [UxPlay](https://github.com/FDH2/UxPlay) library from source. It is not
 affiliated with UxPlay, Apple or any television manufacturer. AirPlay is a
 trademark of Apple Inc. The exact source identifiers and archive checksums

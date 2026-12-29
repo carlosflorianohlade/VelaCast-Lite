@@ -2,6 +2,8 @@ package dev.lumacast.tv
 
 import java.security.SecureRandom
 
+internal const val RECEIVER_NAME = "VelaCast Lite"
+
 internal class Engine(private val event: (Int, Long, ByteArray?) -> Unit) {
     companion object {
         init { System.loadLibrary("luma") }

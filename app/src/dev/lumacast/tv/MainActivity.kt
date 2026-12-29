@@ -169,7 +169,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private inner class Session(val lan: Lan) {
         var engine: Engine? = null
         private var published = 0
-        private var name = "LumaCast"
+        private var name = RECEIVER_NAME
         private fun current(block: () -> Unit) { ui.post { if (session === this) block() } }
 
         val player = Playback(displayView.holder.surface, { size -> current {
@@ -215,7 +215,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                     if (network.lan() != lan) { end(State.OFFLINE); return@current }
                     try {
                         publish("_airplay._tcp",name,video,port)
-                        publish("_raop._tcp",id + "@LumaCast",audio,port)
+                        publish("_raop._tcp",id + "@" + RECEIVER_NAME,audio,port)
                     } catch (_: Exception) { end(State.FAILED) }
                 }
             } catch (_: Exception) { current { end(State.FAILED) } }

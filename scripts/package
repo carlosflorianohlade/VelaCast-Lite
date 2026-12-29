@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/env.sh"
-rm -f "$B/LumaCast.apk" "$B/resources.zip"
+rm -f "$B/VelaCast-Lite.apk" "$B/resources.zip"
 aapt2 compile --dir app/res -o "$B/resources.zip"
 aapt2 link -I "$SDK" --manifest app/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 \
     -o "$B/base.apk" "$B/resources.zip"
@@ -24,9 +24,9 @@ zipalign -P 16 -f 4 "$B/base.apk" "$B/unsigned.apk"
 if [[ -n ${LUMA_KEYS:-} ]]; then
     apksigner sign --ks "$LUMA_KEYS/release.p12" --ks-key-alias release \
         --ks-pass "file:$LUMA_KEYS/password" --v4-signing-enabled false \
-        --out "$B/LumaCast.apk" "$B/unsigned.apk"
-    apksigner verify --verbose --print-certs "$B/LumaCast.apk"
-    zipalign -c -P 16 4 "$B/LumaCast.apk"
+        --out "$B/VelaCast-Lite.apk" "$B/unsigned.apk"
+    apksigner verify --verbose --print-certs "$B/VelaCast-Lite.apk"
+    zipalign -c -P 16 4 "$B/VelaCast-Lite.apk"
 else
     echo "Unsigned output in build/unsigned.apk"
 fi

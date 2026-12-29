@@ -1,12 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.lumacast.tv" android:versionCode="1" android:versionName="1.0.0-rc1">
+    package="dev.lumacast.tv" android:versionCode="2" android:versionName="1.0.0-rc2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.software.leanback" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application android:allowBackup="false" android:debuggable="false" android:extractNativeLibs="false"
-        android:usesCleartextTraffic="false" android:label="LumaCast" android:icon="@drawable/icon"
+        android:usesCleartextTraffic="false" android:label="VelaCast Lite" android:icon="@drawable/icon"
         android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <activity android:name=".MainActivity" android:screenOrientation="landscape"
             android:exported="true" android:excludeFromRecents="true" android:launchMode="singleTask">

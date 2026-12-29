@@ -2,7 +2,7 @@
 # Install only on an explicit, already authorized ADB target. No network scans.
 set -euo pipefail
 serial=${1:?Pass the serial displayed by adb devices}
-apk=${2:-build/LumaCast.apk}
+apk=${2:-build/VelaCast-Lite.apk}
 [[ -f "$apk" ]] || { echo "APK missing" >&2; exit 1; }
 adb=( "${ANDROID_HOME:?}/platform-tools/adb" -s "$serial" )
 "$(dirname "$0")/verify" "$(realpath "$apk")"

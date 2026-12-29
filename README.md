@@ -1,17 +1,17 @@
-# LumaCast
+# VelaCast Lite
 
 A foreground screen mirroring receiver for ARM Android TV. Open the app,
-choose **LumaCast** in Screen Mirroring on an Apple device, then enter the
+choose **VelaCast Lite** in Screen Mirroring on an Apple device, then enter the
 temporary code shown on the TV. Press **OK** to stop. After a session ends,
 press **OK** again to listen with a new identity.
 
 [Guida in italiano](docs/ITALIANO.md) · [Security](SECURITY.md) · [Build and release](docs/BUILD.md)
 
-![LumaCast receiver interface preview](docs/preview.png)
+![VelaCast Lite receiver interface preview](docs/preview.png)
 
 *Interface preview rendered on a desktop. The TV supplies its own system font.*
 
-**1.0.0-rc1** is a test release. Host tests and APK checks pass. End-to-end
+**1.0.0-rc2** is a test release. Host tests and APK checks pass. End-to-end
 pairing, audio, video, rotation and long playback on a physical TV remain
 unverified for this implementation.
 
@@ -38,7 +38,7 @@ checkout with the SDK environment described in [BUILD.md](docs/BUILD.md).
 
 ```sh
 adb devices
-scripts/install SERIAL /path/to/LumaCast-1.0.0-rc1.apk
+scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc2.apk
 ```
 
 Connect both devices to the same trusted private network with multicast DNS
