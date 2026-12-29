@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+K="$D/kotlin/kotlinc"
+"$K/bin/kotlinc" -cp "$SDK" app/src -jvm-target 1.8 -d "$B/app.jar"
+rm -rf "$B/dex"
+mkdir "$B/dex"
+d8 --release --min-api 26 --lib "$SDK" --output "$B/dex" "$B/app.jar" "$K/lib/kotlin-stdlib.jar"

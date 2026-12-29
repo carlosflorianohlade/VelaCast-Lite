@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+scripts/fetch
+scripts/native
+scripts/compile
+scripts/package

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+cmake -G Ninja -B build/host -S native -DCMAKE_BUILD_TYPE=Release
+cmake --build build/host -j "${JOBS:-6}"

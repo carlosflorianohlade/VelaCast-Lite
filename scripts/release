@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Package the current committed tree plus the corresponding dependency sources.
+source "$(dirname "$0")/env.sh"
+: "${LUMA_KEYS:?Set LUMA_KEYS to the release signing directory}"
+[[ -z $(git status --porcelain) ]] || { echo "Commit or set aside local edits first" >&2; exit 1; }
+scripts/build
+scripts/test
+scripts/verify
+name="LumaCast-$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("app/AndroidManifest.xml").getroot().get("{http://schemas.android.com/apk/res/android}versionName"))')"
+out="$ROOT/dist"
+mkdir -p "$out"
+cp build/LumaCast.apk "$out/$name.apk"
+git archive --prefix=LumaCast/ --format=zip -o "$out/$name-github.zip" HEAD
+git archive --prefix=LumaCast/ --format=tar -o "$B/source.tar" HEAD
+# Only locked source archives and the standard-library sources. Exclude all
+# generated native objects, build state, local config and signing material.
+tar --append --file="$B/source.tar" --owner=0 --group=0 --mtime="@$SOURCE_DATE_EPOCH" \
+    --transform='s|^build/downloads/|LumaCast/build/downloads/|' \
+    --transform='s|^build/vendor/kotlin/kotlinc/lib/|LumaCast/third-party-source/|' \
+    build/downloads/{ux,crypto,plist}.tar.gz build/vendor/kotlin/kotlinc/lib/kotlin-stdlib-sources.jar
+gzip -n -c "$B/source.tar" > "$out/$name-source.tar.gz"
+cd "$out"
+sha256sum "$name.apk" "$name-source.tar.gz" "$name-github.zip" > SHA256SUMS
+sha256sum -c SHA256SUMS

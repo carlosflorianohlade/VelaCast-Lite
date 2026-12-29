@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+abi=$1
+case "$abi" in
+    armeabi-v7a) platform=android-arm ;;
+    arm64-v8a) platform=android-arm64 ;;
+    *) exit 2 ;;
+esac
+out="$B/ssl/$abi"
+key=$({ cat scripts/crypto; grep ' crypto.tar.gz ' sources.lock; } | sha256sum | cut -d' ' -f1)
+[[ ! -f "$out/.ok-$key" ]] || exit 0
+rm -rf "$out"
+mkdir -p "$out"
+cd "$out"
+export CFLAGS="-O2 -fPIC -ffile-prefix-map=$ROOT=. -ffile-prefix-map=$ANDROID_NDK_ROOT=ndk -fstack-protector-strong"
+perl "$D/crypto/Configure" "$platform" -D__ANDROID_API__=26 no-shared no-tests no-apps no-docs no-module no-dso no-engine no-sock no-dgram no-quic no-autoload-config --prefix=/usr/local
+make -j"${JOBS:-6}" build_generated
+make -j"${JOBS:-6}" libcrypto.a
+touch ".ok-$key"

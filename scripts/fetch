@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+mkdir -p "$B/downloads" "$D"
+while read -r sha name url; do
+    f="$B/downloads/$name"
+    if [[ ! -s "$f" ]]; then
+        [[ ${OFFLINE:-0} != 1 ]] || { echo "Missing $name" >&2; exit 1; }
+        curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 "$url" -o "$f.part"
+        mv "$f.part" "$f"
+    fi
+    echo "$sha  $f" | sha256sum -c -
+    dest="$D/${name%%.*}"
+    if [[ ! -f "$dest/.source-$sha" ]]; then
+        rm -rf "$dest"
+        mkdir -p "$dest"
+        if [[ $name == *.zip ]]; then unzip -q "$f" -d "$dest"
+        else tar -xzf "$f" --strip-components=1 -C "$dest"; fi
+        touch "$dest/.source-$sha"
+    fi
+done < sources.lock
+python3 scripts/adapt.py

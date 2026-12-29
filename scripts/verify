@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+apk=${1:-build/LumaCast.apk}
+apksigner verify --verbose --print-certs "$apk"
+zipalign -c -P 16 4 "$apk"
+python3 - "$apk" <<'PY'
+import os, re, subprocess, sys, tempfile, zipfile
+
+def run(*args):
+    return subprocess.check_output(args, text=True)
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+apk = sys.argv[1]
+manifest = run("aapt", "dump", "badging", apk)
+require("package: name='dev.lumacast.tv'" in manifest, "Wrong application ID")
+require("leanback-launchable-activity:" in manifest and "sdkVersion:'26'" in manifest, "TV manifest")
+require("application-debuggable" not in manifest, "Debug build")
+require(set(re.findall(r"uses-permission[^:]*: name='([^']+)'", manifest)) ==
+        {"android.permission.INTERNET","android.permission.ACCESS_NETWORK_STATE"}, "Unexpected permissions")
+tree = run("aapt", "dump", "xmltree", apk, "AndroidManifest.xml")
+for attr in ["allowBackup","usesCleartextTraffic","debuggable"]:
+    require(re.search(r"android:"+attr+r"\([^\n]*\)0x0\s",tree),attr)
+with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as temp:
+    require(z.testzip() is None, "Damaged APK")
+    libs = {f for f in z.namelist() if f.endswith(".so")}
+    require(libs == {"lib/"+abi+"/libluma.so" for abi in ("arm64-v8a","armeabi-v7a")}, "Native set")
+    for f in z.namelist():
+        require(not f.endswith((".key",".p12",".jks",".keystore",".pem")), "Key in APK")
+        data = z.read(f)
+        require(not re.search(rb"/home/[^/\s]+/|/Users/[^/\s]+/|-----BEGIN [^\n]*PRIVATE KEY-----",data),
+                "Local path or private key in "+f)
+    for name in sorted(libs):
+        f = z.extract(name,temp)
+        program = run("llvm-readelf","-lW",f)
+        dynamic = run("llvm-readelf","-dW",f)
+        symbols = run("llvm-readelf","--dyn-syms","-W",f)
+        require("GNU_RELRO" in program and "BIND_NOW" in dynamic and "TEXTREL" not in dynamic, "RELRO")
+        require(re.search(r"GNU_STACK[^\n]* RW ",program) and "RWE" not in program, "Executable stack")
+        require(all(int(line.split()[-1],16) >= 16384 for line in program.splitlines()
+                    if line.lstrip().startswith("LOAD ")), "ELF alignment")
+        require("UND connect@" not in symbols and "__stack_chk_fail" in symbols, "Imports")
+        require(set(re.findall(r"Shared library: \[(.*?)\]",dynamic)) <=
+                {"libm.so","libc.so","libdl.so"}, "Unexpected library")
+        for method in ["start","record","stop"]:
+            require("Java_dev_lumacast_tv_Engine_"+method in symbols, "JNI")
+        print("PASS ", name, "ELF hardening, imports, alignment and JNI")
+print("PASS  Manifest, signature, TV launcher, permissions and APK contents")
+PY

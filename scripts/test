@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+scripts/fetch
+scripts/host
+"$D/kotlin/kotlinc/bin/kotlinc" app/src/dev/lumacast/tv/Engine.kt tests/Smoke.kt -include-runtime -d build/tests.jar
+timeout 30 java -Xcheck:jni -Djava.library.path=build/host -jar build/tests.jar
+cc -std=c11 -D_GNU_SOURCE -Inative -o build/network tests/network.c native/local.c \
+    -Wl,--wrap=bind,--wrap=accept,--wrap=connect,--wrap=getaddrinfo,--wrap=sendto,--wrap=recvfrom
+build/network

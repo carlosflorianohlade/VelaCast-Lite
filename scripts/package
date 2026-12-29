@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+rm -f "$B/LumaCast.apk" "$B/resources.zip"
+aapt2 compile --dir app/res -o "$B/resources.zip"
+aapt2 link -I "$SDK" --manifest app/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 \
+    -o "$B/base.apk" "$B/resources.zip"
+python3 - <<'PY'
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
+with ZipFile("build/base.apk", "a") as apk:
+    def add(source, path, mode):
+        entry = ZipInfo(path, (2026, 7, 1, 0, 0, 0))
+        entry.external_attr = 0o644 << 16
+        apk.writestr(entry, Path(source).read_bytes(), compress_type=mode)
+    for f in sorted(Path("build/dex").glob("*.dex")):
+        add(f, f.name, ZIP_DEFLATED)
+    for abi in ("arm64-v8a", "armeabi-v7a"):
+        path = f"lib/{abi}/libluma.so"
+        add("build/"+path, path, ZIP_STORED)
+    for f in [Path("LICENSE"), Path("THIRD_PARTY.md"), *sorted(Path("licenses").glob("*"))]:
+        add(f, "assets/"+str(f), ZIP_DEFLATED)
+PY
+zipalign -P 16 -f 4 "$B/base.apk" "$B/unsigned.apk"
+if [[ -n ${LUMA_KEYS:-} ]]; then
+    apksigner sign --ks "$LUMA_KEYS/release.p12" --ks-key-alias release \
+        --ks-pass "file:$LUMA_KEYS/password" --v4-signing-enabled false \
+        --out "$B/LumaCast.apk" "$B/unsigned.apk"
+    apksigner verify --verbose --print-certs "$B/LumaCast.apk"
+    zipalign -c -P 16 4 "$B/LumaCast.apk"
+else
+    echo "Unsigned output in build/unsigned.apk"
+fi

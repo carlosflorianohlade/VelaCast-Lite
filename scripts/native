@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/env.sh"
+for abi in armeabi-v7a arm64-v8a; do
+    scripts/crypto "$abi"
+    cmake -G Ninja -B "$B/$abi" -S native -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
+        -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-26 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
+    cmake --build "$B/$abi" -j "${JOBS:-6}"
+    mkdir -p "$B/lib/$abi"
+    llvm-strip --strip-unneeded "$B/$abi/libluma.so" -o "$B/lib/$abi/libluma.so"
+done
