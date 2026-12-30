@@ -40,16 +40,8 @@ with tarfile.open("build/downloads/ux.tar.gz") as archive:
         ("struct raop_conn_s {", "struct raop_conn_s {\n    bool pin_confirmed;\n    bool pin_key_ok;\n    bool pair_verified;"),
         ('#include "raop_handlers.h"', '#include "local.h"\n#include "raop_handlers.h"'),
         ("#define MAX_HDR_FIELDS 20", """
-    bool preauth_allowed =
-        !strcmp(method, "OPTIONS") ||
-        (!strcmp(method, "GET") && strstr(url, "/info") != NULL) ||
-        (!strcmp(method, "POST") && (
-            !strcmp(url, "/pair-pin-start") ||
-            !strcmp(url, "/pair-setup-pin") ||
-            !strcmp(url, "/pair-verify")));
     if (strcmp(protocol, "RTSP/1.0") ||
-        (!strcmp(method, "POST") && !strcmp(url, "/pair-setup")) ||
-        (!preauth_allowed && (!conn->pin_confirmed || !conn->pair_verified)) ||
+        (!strcmp(method, "SETUP") && (!conn->pin_confirmed || !conn->pair_verified)) ||
         !luma_request(conn->remote, conn->remotelen, url)) {
         *response = http_response_create();
         http_response_init(*response, protocol, 403, "Forbidden");

@@ -12,11 +12,11 @@ press **OK** again to listen with a new identity.
 *Interface preview rendered on a desktop. The TV supplies its own system font.*
 
 **1.0.0-rc6** builds on the verified Android TV mirroring and rotation
-release with hardened pre-authentication RTSP gating, explicit rejection of
-unregistered keys during pair verification, and non-fatal rejection of
-disallowed LAN peers. Host tests also cover portrait and landscape changes
-under decoder load, where an overloaded video queue resynchronizes at a key
-picture while the authenticated session and audio continue.
+release with explicit rejection of unregistered keys during pair
+verification and non-fatal rejection of disallowed LAN peers. Host tests
+also cover portrait and landscape changes under decoder load, where an
+overloaded video queue resynchronizes at a key picture while the
+authenticated session and audio continue.
 
 ## What it does
 

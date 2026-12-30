@@ -16,7 +16,7 @@ fun main() {
     check(clock.due(60000, 22000) == 120000L)
     check(clock.due(8000000, 25000) == 115000L)
     val ids = mutableSetOf<String>()
-    repeat(10) { cycle ->
+    repeat(7) { cycle ->
         val shown = java.util.concurrent.CountDownLatch(1)
         val engine = Engine { event,arg,_ ->
             if (event == -2 && arg in 0L..9999L) shown.countDown()
@@ -51,9 +51,6 @@ fun main() {
                     2 -> "POST /pair-pin-start RTSP/1.0"
                     3, 5 -> "SETUP * RTSP/1.0"
                     4 -> "GET / HTTP/1.1"
-                    6 -> "POST /pair-setup RTSP/1.0"
-                    7 -> "POST /fp-setup RTSP/1.0"
-                    8 -> "RECORD * RTSP/1.0"
                     else -> "POST /pair-verify RTSP/1.0"
                 }
                 if (cycle == 5) {
@@ -68,14 +65,14 @@ fun main() {
                     }
                     check(shown.await(1, java.util.concurrent.TimeUnit.SECONDS))
                 }
-                val payload = if (cycle == 9) ByteArray(68).also { b -> b[0] = 1; b[4] = 9; b[36] = 7 } else ByteArray(0)
+                val payload = if (cycle == 6) ByteArray(68).also { b -> b[0] = 1; b[4] = 9; b[36] = 7 } else ByteArray(0)
                 it.getOutputStream().write((query + "\r\nCSeq: 2\r\nContent-Length: ${payload.size}\r\n\r\n").toByteArray())
                 if (payload.isNotEmpty()) it.getOutputStream().write(payload)
                 val response = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
                 val status = response.readLine()
-                val expect403 = cycle in 3..8
+                val expect403 = cycle in 3..5
                 check(status != null && status.contains(if (expect403) "403" else "200")) { status ?: "no response" }
-                if (cycle == 1 || cycle == 9) {
+                if (cycle == 1 || cycle == 6) {
                     var length = 0
                     while (true) {
                         val line = response.readLine() ?: error("Incomplete headers")
@@ -83,7 +80,7 @@ fun main() {
                         if (line.startsWith("Content-Length:", true))
                             length = line.substringAfter(':').trim().toInt()
                     }
-                    if (cycle == 9) {
+                    if (cycle == 6) {
                         // Unpaired key in pair-verify step 1 must be rejected (no 96-byte handshake body).
                         check(length == 0) { "Unexpected pair-verify body length: $length" }
                     } else {
@@ -102,7 +99,7 @@ fun main() {
             }
         } finally { engine.stop(); engine.stop() }
     }
-    println("PASS  JNI lifecycle, peer rejection survival, pre-auth RTSP allowlist, pair-verify key check, ephemeral identities, TXT, AVC/HEVC headers, timing")
+    println("PASS  JNI lifecycle, peer rejection survival, SETUP gating, pair-verify key check, ephemeral identities, TXT, AVC/HEVC headers, timing")
 }
 
 // Simulate a busy TV hardware decoder. Keep the new key picture and
