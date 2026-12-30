@@ -84,6 +84,8 @@ The last decoder state is available in memory until a new session or app restart
 adb -s SERIAL shell dumpsys activity dev.lumacast.tv/.MainActivity | grep VelaVideo
 ```
 
+The counters in, fed and out count received access units, submitted packets and
+video outputs released to the surface. They exclude screen content.
 Check that the resolution follows the phone and that the connection stays
 active. The host test also exercises a slow decoder, a full queue, rapid
 changes in orientation and recovery from an AVC or HEVC key picture.

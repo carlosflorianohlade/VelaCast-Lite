@@ -97,8 +97,8 @@ private fun rotationTest(avc: ByteArray, hevc: ByteArray) {
     push(avc,landscape)
     repeat(32) { push(delta,landscape) }
     val start = checkNotNull(queue.poll(0))
-    check(start.size == landscape && start.prefixLength == 12)
-    check(start.bytes.copyOfRange(start.prefixLength,start.bytes.size).contentEquals(idr))
+    check(start.size == landscape && start.csd != null)
+    check(start.bytes.contentEquals(avc))
     repeat(32) { check(queue.poll(0)?.size == landscape) }
     check(queue.poll(0) == null && queue.overruns == 0)
     repeat(10) {
@@ -111,9 +111,9 @@ private fun rotationTest(avc: ByteArray, hevc: ByteArray) {
     check(queue.overruns == 1 && queue.poll(0) == null)
     push(idr,portrait)
     val recovered = checkNotNull(queue.poll(0))
-    check(recovered.csd != null && recovered.prefixLength == 0)
+    check(recovered.csd != null && recovered.bytes.contentEquals(idr))
     push(hevc,landscape,265)
-    check(queue.poll(0)?.prefixLength == 18)
+    check(queue.poll(0)?.bytes?.contentEquals(hevc) == true)
     val big = ByteArray(2097152)
     repeat(5) { push(big,landscape,265) }
     check(queue.overruns == 2 && queue.poll(0) == null)

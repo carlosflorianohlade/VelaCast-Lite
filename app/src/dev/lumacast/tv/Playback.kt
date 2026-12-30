@@ -28,7 +28,11 @@ internal class Playback(
     private val clock = PresentationClock()
     private val pictures = PictureQueue()
     @Volatile private var status = "waiting"
-    fun stats() = status + " backlogResets=" + pictures.overruns
+    @Volatile private var received = 0
+    @Volatile private var submitted = 0
+    @Volatile private var rendered = 0
+    fun stats() = status + " backlogResets=" + pictures.overruns +
+        " in=" + received + " fed=" + submitted + " out=" + rendered
     private val sound = ArrayBlockingQueue<Packet>(48)
     @Volatile private var running = true
     @Volatile private var volume = 1f
@@ -49,6 +53,7 @@ internal class Playback(
             264, 265 -> {
                 val packet = Packet(kind,arg,data ?: return,size)
                 hasVideo = true
+                received++
                 pictures.push(packet)
             }
             1, 2, 4, 8 -> if (hasVideo && data != null) {
@@ -178,11 +183,12 @@ internal class Playback(
                 if (i >= 0) {
                     val input = decoder.getInputBuffer(i)!!
                     input.clear()
-                    // MediaCodec submits csd-0/1 at start. Feed the picture once.
-                    val count = p.bytes.size - p.prefixLength
-                    require(count in 1..input.remaining())
-                    input.put(p.bytes,p.prefixLength,count)
-                    decoder.queueInputBuffer(i,0,count,p.pts,0)
+                    // The TCL Realtek decoder needs the complete Annex B access unit
+                    // at startup. Queue it once, including its in-band parameter sets.
+                    require(p.bytes.size in 1..input.remaining())
+                    input.put(p.bytes)
+                    decoder.queueInputBuffer(i,0,p.bytes.size,p.pts,0)
+                    if (video) submitted++
                     drain()
                     return
                 }
@@ -209,6 +215,7 @@ internal class Playback(
                     video -> {
                         val due = clock.due(info.presentationTimeUs,nowUs())
                         decoder.releaseOutputBuffer(i,due * 1000)
+                        rendered++
                         if (first) {
                             first = false
                             // Some TV codecs only report frame callbacks in batches.

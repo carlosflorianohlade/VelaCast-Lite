@@ -48,7 +48,7 @@ internal class Engine(private val event: (Int, Long, ByteArray?) -> Unit) {
 
 internal data class Size(val w: Int, val h: Int)
 internal data class Packet(val kind: Int, val pts: Long, val bytes: ByteArray, val size: Size,
-                           val csd: Headers? = null, val prefixLength: Int = 0)
+                           val csd: Headers? = null)
 
 internal data class Headers(val first: ByteArray, val second: ByteArray?)
 
@@ -113,8 +113,7 @@ internal class PictureQueue {
             if (awaitingSync && csd == null && !keyPicture(packet.kind,packet.bytes)) return
             val start = if (awaitingSync && csd == null) latest else csd
             awaitingSync = false
-            val offset = if (csd == null) 0 else csd.first.size + (csd.second?.size ?: 0)
-            pending.addLast(packet.copy(csd = start, prefixLength = offset))
+            pending.addLast(packet.copy(csd = start))
             bytes += packet.bytes.size
             lock.notifyAll()
         }
