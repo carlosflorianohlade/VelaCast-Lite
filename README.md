@@ -11,9 +11,10 @@ press **OK** again to listen with a new identity.
 
 *Interface preview rendered on a desktop. The TV supplies its own system font.*
 
-**1.0.0-rc3** is a test release. Host tests and APK checks pass. End-to-end
-pairing, audio, video, rotation and long playback on a physical TV remain
-unverified for this implementation.
+**1.0.0-rc4** is a test release for rotation during screen mirroring.
+Host tests simulate portrait and landscape changes under decoder load.
+An overloaded video queue resynchronizes at a key picture while the
+authenticated session and audio continue.
 
 ## What it does
 
@@ -38,7 +39,7 @@ checkout with the SDK environment described in [BUILD.md](docs/BUILD.md).
 
 ```sh
 adb devices
-scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc3.apk
+scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc4.apk
 ```
 
 Connect both devices to the same trusted private network with multicast DNS

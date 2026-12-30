@@ -59,8 +59,11 @@ appears on the sender, including notifications. Consider enabling Focus.
   associated RTSP handlers from UxPlay commit 026f9ba alongside the 1.73.7
   receiver. This incorporates the upstream PIN framing fix. Registered
   clients are disabled. The application stores no trusted-client database.
-  The JNI layer bounds media transfers. Queue capacity is 12 video and 48
-  audio packets. A video backlog can stop the session.
+  The JNI layer bounds media transfers. The video queue holds up to 45
+  packets or 8 MiB, whichever comes first. The audio queue holds 48 packets.
+  On video overload, the receiver discards the backlog and waits for a new
+  key picture. Local Android activity diagnostics report the codec, resolution,
+  backlog resets and failure category. They omit frame data and sender details.
 - The host integration test allows loopback only in the non-Android test
   build. The separate network policy test compiles production address rules.
   [Verification instructions](docs/BUILD.md) describe what still needs hardware.

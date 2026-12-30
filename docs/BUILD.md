@@ -74,6 +74,20 @@ Use a distinct application ID for independently signed variants if desired.
 - Record the TV OS and codec capabilities alongside the results. Avoid
   claiming hardware compatibility or promoting a stable release before testing.
 
+## Rotation test on Android TV
+
+Use a personal video and switch between portrait and landscape during playback.
+To check the active format on an authorized TV, run the following command.
+The last decoder state is available in memory until a new session or app restart.
+
+```sh
+adb -s SERIAL shell dumpsys activity dev.lumacast.tv/.MainActivity | grep VelaVideo
+```
+
+Check that the resolution follows the phone and that the connection stays
+active. The host test also exercises a slow decoder, a full queue, rapid
+changes in orientation and recovery from an AVC or HEVC key picture.
+
 ## Publish from a clean Git checkout
 
 1. Review git status, git ls-files and the author metadata. Choose an empty

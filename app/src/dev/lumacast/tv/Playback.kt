@@ -26,14 +26,16 @@ internal class Playback(
     private val error: (Boolean) -> Unit
 ) {
     private val clock = PresentationClock()
-    private val pictures = ArrayBlockingQueue<Packet>(12)
+    private val pictures = PictureQueue()
+    @Volatile private var status = "waiting"
+    fun stats() = status + " backlogResets=" + pictures.overruns
     private val sound = ArrayBlockingQueue<Packet>(48)
     @Volatile private var running = true
     @Volatile private var volume = 1f
     @Volatile private var size = Size(1920,1080)
     @Volatile private var hasVideo = false
-    private val videoThread = thread(name = "Display") { Worker(true).consume(pictures) }
-    private val audioThread = thread(name = "Sound") { Worker(false).consume(sound) }
+    private val videoThread = thread(name = "Display") { Worker(true).consume { pictures.poll(it) } }
+    private val audioThread = thread(name = "Sound") { Worker(false).consume { sound.poll(it,TimeUnit.MILLISECONDS) } }
 
     fun accept(kind: Int, arg: Long, data: ByteArray?) {
         if (!running) return
@@ -47,13 +49,7 @@ internal class Playback(
             264, 265 -> {
                 val packet = Packet(kind,arg,data ?: return,size)
                 hasVideo = true
-                if (!pictures.offer(packet)) {
-                    // Preserve the new configuration on a rotation under load.
-                    if (headers(kind,packet.bytes) != null) {
-                        pictures.clear()
-                        pictures.offer(packet)
-                    } else error(true)
-                }
+                pictures.push(packet)
             }
             1, 2, 4, 8 -> if (hasVideo && data != null) {
                 val packet = Packet(kind,arg,data,size)
@@ -79,7 +75,7 @@ internal class Playback(
     }
 
     private inner class Worker(val video: Boolean) {
-        private var codec: MediaCodec? = null
+        @Volatile private var codec: MediaCodec? = null
         private var track: AudioTrack? = null
         private var type = 0
         @Volatile private var dimensions: Size? = null
@@ -88,11 +84,11 @@ internal class Playback(
         private val main = android.os.Handler(android.os.Looper.getMainLooper())
         private val info = MediaCodec.BufferInfo()
 
-        fun consume(queue: ArrayBlockingQueue<Packet>) {
+        fun consume(poll: (Long) -> Packet?) {
             try {
                 while (running) {
                     drain()
-                    val packet = queue.poll(if (codec == null) 100 else 4, TimeUnit.MILLISECONDS) ?: continue
+                    val packet = poll(if (codec == null) 100 else 4) ?: continue
                     if (packet.kind == -7) {
                         release()
                         continue
@@ -106,7 +102,8 @@ internal class Playback(
                     if (type == 1) play(ByteBuffer.wrap(packet.bytes), packet.pts)
                     else feed(packet)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (video) status = "video-failure " + e.javaClass.simpleName + " " + status
                 if (running) error(video)
             } finally { release() }
         }
@@ -132,23 +129,26 @@ internal class Playback(
         }
 
         private fun prepareVideo(p: Packet): Boolean {
-            val next = headers(p.kind,p.bytes)
+            val next = p.csd
             val same = dimensions == p.size && type == p.kind
             if (same && (next == null || (next.first.contentEquals(config?.first) &&
                     next.second.contentEquals(config?.second)))) return true
             if (next == null) return false
             // Replace the decoder at this access unit. The Surface and audio survive.
             release()
+            status = "configure " + p.kind + " " + p.size.w + "x" + p.size.h
             val mime = if (p.kind == 264) "video/avc" else "video/hevc"
             val format = MediaFormat.createVideoFormat(mime,p.size.w,p.size.h)
             format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2097152)
             format.setByteBuffer("csd-0",ByteBuffer.wrap(next.first))
             next.second?.let { format.setByteBuffer("csd-1",ByteBuffer.wrap(it)) }
             start(format)
+            status = "decoding " + p.kind + " " + p.size.w + "x" + p.size.h
             val frameSize = p.size
             val signaled = java.util.concurrent.atomic.AtomicBoolean()
-            codec!!.setOnFrameRenderedListener({ _,_,_ ->
-                if (running && signaled.compareAndSet(false,true)) show(frameSize)
+            val decoder = codec!!
+            decoder.setOnFrameRenderedListener({ _,_,_ ->
+                if (running && codec === decoder && signaled.compareAndSet(false,true)) show(frameSize)
             },main)
             type = p.kind
             dimensions = p.size
@@ -172,14 +172,17 @@ internal class Playback(
 
         private fun feed(p: Packet) {
             val decoder = codec!!
-            val deadline = nowUs() + 500000
+            val deadline = nowUs() + if (video) 1500000L else 500000L
             while (running) {
                 val i = decoder.dequeueInputBuffer(2000)
                 if (i >= 0) {
                     val input = decoder.getInputBuffer(i)!!
                     input.clear()
-                    input.put(p.bytes)
-                    decoder.queueInputBuffer(i,0,p.bytes.size,p.pts,0)
+                    // MediaCodec submits csd-0/1 at start. Feed the picture once.
+                    val count = p.bytes.size - p.prefixLength
+                    require(count in 1..input.remaining())
+                    input.put(p.bytes,p.prefixLength,count)
+                    decoder.queueInputBuffer(i,0,count,p.pts,0)
                     drain()
                     return
                 }
@@ -211,7 +214,7 @@ internal class Playback(
                             // Some TV codecs only report frame callbacks in batches.
                             val captured = dimensions!!
                             main.postDelayed({
-                                if (running && dimensions == captured) show(captured)
+                                if (running && codec === decoder && dimensions == captured) show(captured)
                             }, 350)
                         }
                     }

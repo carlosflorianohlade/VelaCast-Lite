@@ -10,6 +10,7 @@ fun main() {
     check(headers(265,hevc)?.first?.size == 18)
     check(headers(264,avc.copyOf(12)) == null)
     check(headers(264,ByteArray(0)) == null)
+    rotationTest(avc,hevc)
     val clock = PresentationClock()
     check(clock.due(50000, 20000) == 110000L)
     check(clock.due(60000, 22000) == 120000L)
@@ -79,4 +80,47 @@ fun main() {
         } finally { engine.stop(); engine.stop() }
     }
     println("PASS  JNI lifecycle, local RTSP, receiver name, PIN display alone denied SETUP, ephemeral identities, TXT, AVC/HEVC headers, timing")
+}
+
+// Simulate a busy decoder on the TCL. Keep the new key picture and
+// its successors, even with multiple rotations between two polls.
+private fun rotationTest(avc: ByteArray, hevc: ByteArray) {
+    val portrait = Size(500,1080)
+    val landscape = Size(1920,888)
+    val delta = byteArrayOf(0,0,0,1,65,4)
+    val idr = byteArrayOf(0,0,0,1,101,5)
+    val queue = PictureQueue()
+    fun push(data: ByteArray, size: Size, kind: Int = 264) =
+        queue.push(Packet(kind,1L,data,size))
+    push(avc,portrait)
+    repeat(10) { push(delta,portrait) }
+    push(avc,landscape)
+    repeat(32) { push(delta,landscape) }
+    val start = checkNotNull(queue.poll(0))
+    check(start.size == landscape && start.prefixLength == 12)
+    check(start.bytes.copyOfRange(start.prefixLength,start.bytes.size).contentEquals(idr))
+    repeat(32) { check(queue.poll(0)?.size == landscape) }
+    check(queue.poll(0) == null && queue.overruns == 0)
+    repeat(10) {
+        push(avc,portrait)
+        push(avc,landscape)
+        push(avc,portrait)
+        check(queue.poll(0)?.size == portrait && queue.poll(0) == null)
+    }
+    repeat(70) { push(delta,portrait) }
+    check(queue.overruns == 1 && queue.poll(0) == null)
+    push(idr,portrait)
+    val recovered = checkNotNull(queue.poll(0))
+    check(recovered.csd != null && recovered.prefixLength == 0)
+    push(hevc,landscape,265)
+    check(queue.poll(0)?.prefixLength == 18)
+    val big = ByteArray(2097152)
+    repeat(5) { push(big,landscape,265) }
+    check(queue.overruns == 2 && queue.poll(0) == null)
+    push(byteArrayOf(0,0,0,1,38,1),landscape,265)
+    check(queue.poll(0)?.csd?.first?.size == 18)
+    queue.clear()
+    push(idr,landscape,265)
+    check(queue.poll(0) == null)
+    println("PASS  Rotation, backlog, AVC/HEVC keyframes, byte limit and session cleanup")
 }

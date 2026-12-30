@@ -147,10 +147,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         timeout = if (ms > 0) Runnable { end(State.PAUSED) }.also { ui.postDelayed(it,ms) } else null
     }
 
+    // Only technical decoder state for local adb diagnostics. No PIN, peer or media.
+    private var lastStatus = "idle"
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        writer.println(prefix + "VelaVideo " + (session?.player?.stats() ?: lastStatus))
+    }
+
     private fun end(state: State) {
         deadline()
         manual = state == State.PAUSED || state == State.FAILED || state == State.DECODER
         val previous = session
+        if (previous != null) lastStatus = state.name + " " + previous.player.stats()
         session = null
         fitted = null
         screen.update(state)
