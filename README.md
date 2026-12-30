@@ -11,10 +11,12 @@ press **OK** again to listen with a new identity.
 
 *Interface preview rendered on a desktop. The TV supplies its own system font.*
 
-**1.0.0-rc5** is a test release for rotation during screen mirroring.
-Host tests simulate portrait and landscape changes under decoder load.
-An overloaded video queue resynchronizes at a key picture while the
-authenticated session and audio continue.
+**1.0.0-rc6** builds on the verified Android TV mirroring and rotation
+release with hardened pre-authentication RTSP gating, explicit rejection of
+unregistered keys during pair verification, and non-fatal rejection of
+disallowed LAN peers. Host tests also cover portrait and landscape changes
+under decoder load, where an overloaded video queue resynchronizes at a key
+picture while the authenticated session and audio continue.
 
 ## What it does
 
@@ -39,7 +41,7 @@ checkout with the SDK environment described in [BUILD.md](docs/BUILD.md).
 
 ```sh
 adb devices
-scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc5.apk
+scripts/install SERIAL /path/to/VelaCast-Lite-1.0.0-rc6.apk
 ```
 
 Connect both devices to the same trusted private network with multicast DNS

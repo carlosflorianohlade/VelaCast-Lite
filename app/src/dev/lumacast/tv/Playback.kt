@@ -74,6 +74,10 @@ internal class Playback(
         videoThread.interrupt()
     }
 
+    fun awaitVideoRelease(timeoutMs: Long) {
+        runCatching { videoThread.join(timeoutMs) }
+    }
+
     fun awaitRelease() {
         videoThread.join()
         audioThread.join()
@@ -183,7 +187,7 @@ internal class Playback(
                 if (i >= 0) {
                     val input = decoder.getInputBuffer(i)!!
                     input.clear()
-                    // The TCL Realtek decoder needs the complete Annex B access unit
+                    // Some Android TV hardware decoders need the complete Annex B access unit
                     // at startup. Queue it once, including its in-band parameter sets.
                     require(p.bytes.size in 1..input.remaining())
                     input.put(p.bytes)

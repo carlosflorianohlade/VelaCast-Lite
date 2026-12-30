@@ -13,7 +13,7 @@ with tarfile.open("build/downloads/ux.tar.gz") as archive:
                 raise RuntimeError(f"Unexpected upstream code in {name}")
             text = text.replace(match, replacement)
         output = root / name
-        text = "/* Modified for VelaCast Lite: see scripts/adapt.py and SECURITY.md. */\n" + text
+        text = "/* Modified for VelaCast Lite (2026): see scripts/adapt.py and SECURITY.md. */\n" + text
         if output.read_text() != text:
             output.write_text(text)
 
@@ -40,8 +40,16 @@ with tarfile.open("build/downloads/ux.tar.gz") as archive:
         ("struct raop_conn_s {", "struct raop_conn_s {\n    bool pin_confirmed;\n    bool pin_key_ok;\n    bool pair_verified;"),
         ('#include "raop_handlers.h"', '#include "local.h"\n#include "raop_handlers.h"'),
         ("#define MAX_HDR_FIELDS 20", """
+    bool preauth_allowed =
+        !strcmp(method, "OPTIONS") ||
+        (!strcmp(method, "GET") && strstr(url, "/info") != NULL) ||
+        (!strcmp(method, "POST") && (
+            !strcmp(url, "/pair-pin-start") ||
+            !strcmp(url, "/pair-setup-pin") ||
+            !strcmp(url, "/pair-verify")));
     if (strcmp(protocol, "RTSP/1.0") ||
-        (!strcmp(method, "SETUP") && (!conn->pin_confirmed || !conn->pair_verified)) ||
+        (!strcmp(method, "POST") && !strcmp(url, "/pair-setup")) ||
+        (!preauth_allowed && (!conn->pin_confirmed || !conn->pair_verified)) ||
         !luma_request(conn->remote, conn->remotelen, url)) {
         *response = http_response_create();
         http_response_init(*response, protocol, 403, "Forbidden");
@@ -49,9 +57,32 @@ with tarfile.open("build/downloads/ux.tar.gz") as archive:
         http_response_finish(*response, NULL, 0);
         return;
     }
-#define MAX_HDR_FIELDS 20""")
+#define MAX_HDR_FIELDS 20"""),
+        ("    httpd_stop(raop->httpd);", "    if (raop->httpd) httpd_stop(raop->httpd);")
+    ])
+    adapt("httpd.c", [
+        ("""    if (fd == -1) {
+        /* FIXME: Error happened */
+        int sock_err = SOCKET_GET_ERROR();""",
+         """    if (fd == -1) {
+        /* FIXME: Error happened */
+        int sock_err = SOCKET_GET_ERROR();
+        if (sock_err == SOCKET_ERRORNAME(EACCES) || sock_err == SOCKET_ERRORNAME(EAGAIN) ||
+            sock_err == SOCKET_ERRORNAME(EWOULDBLOCK) || sock_err == SOCKET_ERRORNAME(ECONNABORTED) ||
+            sock_err == SOCKET_ERRORNAME(EINTR)) {
+            return 0;
+        }""")
     ])
     adapt("raop_rtp_mirror.c", [
+        ("""            if (stream_fd == -1) {
+                int sock_err = SOCKET_GET_ERROR();""",
+         """            if (stream_fd == -1) {
+                int sock_err = SOCKET_GET_ERROR();
+                if (sock_err == SOCKET_ERRORNAME(EACCES) || sock_err == SOCKET_ERRORNAME(EAGAIN) ||
+                    sock_err == SOCKET_ERRORNAME(EWOULDBLOCK) || sock_err == SOCKET_ERRORNAME(ECONNABORTED) ||
+                    sock_err == SOCKET_ERRORNAME(EINTR)) {
+                    continue;
+                }"""),
         ("int payload_size = byteutils_get_int(packet, 0);",
          """int payload_size = byteutils_get_int(packet, 0);
             if (payload_size < 0 || payload_size > 2097152) break;""")

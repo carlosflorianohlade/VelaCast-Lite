@@ -15,7 +15,6 @@ typedef struct {
     jmethodID deliver;
     raop_t *server;
     dnssd_t *dns;
-    bool initialized;
     atomic_bool paired;
     atomic_bool closing;
     atomic_bool requested;
@@ -24,9 +23,10 @@ typedef struct {
 static JavaVM *vm;
 static pthread_key_t attached;
 static Receiver *active;
-static void detach(void *value) { (*vm)->DetachCurrentThread(vm); }
+static void detach(void *value) { (void)value; (*vm)->DetachCurrentThread(vm); }
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *java, void *reserved) {
+    (void)reserved;
     vm = java;
     return pthread_key_create(&attached, detach) ? JNI_ERR : JNI_VERSION_1_6;
 }
@@ -60,17 +60,20 @@ static void emit(Receiver *r, int kind, jlong arg, const void *data, int size) {
 }
 
 static void audio(void *p, raop_ntp_t *clock, audio_decode_struct *a) {
+    (void)clock;
     Receiver *r = p;
     if (!atomic_load(&r->paired) || !a->data || a->data_len <= 0 || a->data_len > 65536) return;
     if (a->ct == 1 || a->ct == 2 || a->ct == 4 || a->ct == 8)
         emit(p, a->ct, a->ntp_time_local / 1000, a->data, a->data_len);
 }
 static void video(void *p, raop_ntp_t *clock, video_decode_struct *v) {
+    (void)clock;
     Receiver *r = p;
     if (!atomic_load(&r->paired) || !v->data || v->data_len <= 0 || v->data_len > 2097152) return;
     emit(p, v->is_h265 ? 265 : 264, v->ntp_time_local / 1000, v->data, v->data_len);
 }
 static void size_changed(void *p, float *sw, float *sh, float *w, float *h) {
+    (void)sw; (void)sh;
     if (*w >= 16 && *h >= 16 && *w <= 1920 && *h <= 1920 && *w * *h <= 2073600)
         emit(p, -1, ((jlong)*w << 16) | (int)*h, NULL, 0);
     else emit(p, -6, 0, NULL, 0);
@@ -87,6 +90,8 @@ bool luma_paired(void *p) {
     emit(p, -3, 0, NULL, 0);
     return true;
 }
+// Registered clients are disabled: pair-verify must match the PIN-paired key.
+static bool reject_registered(void *p, const char *pk) { (void)p; (void)pk; return false; }
 static void running(void *p, bool on) {
     Receiver *r = p;
     if (!on && atomic_exchange(&r->paired, false)) emit(p, -4, 0, NULL, 0);
@@ -94,21 +99,20 @@ static void running(void *p, bool on) {
 static void volume(void *p, float db) {
     if (db >= -144 && db <= 0) emit(p, -5, (int)(db * 100), NULL, 0);
 }
-static double initial(void *p) { return 0.0; }
+static double initial(void *p) { (void)p; return 0.0; }
 static void flush_audio(void *p) { emit(p, -7, 0, NULL, 0); }
-static void idle(void *p) {}
-static void reset(void *p, reset_type_t why) {}
-static void lost(void *p, int why) { running(p, false); }
-static int codec(void *p, video_codec_t c) { return c == VIDEO_CODEC_UNKNOWN ? -1 : 0; }
-static void silent(void *p, int level, const char *msg) {}
+static void idle(void *p) { (void)p; }
+static void reset(void *p, reset_type_t why) { (void)p; (void)why; }
+static void lost(void *p, int why) { (void)why; running(p, false); }
+static int codec(void *p, video_codec_t c) { (void)p; return c == VIDEO_CODEC_UNKNOWN ? -1 : 0; }
+static void silent(void *p, int level, const char *msg) { (void)p; (void)level; (void)msg; }
 
 JNIEXPORT void JNICALL JNI(stop)(JNIEnv *env, jobject self) {
     Receiver *r = active;
     if (!r || !(*env)->IsSameObject(env, self, r->target)) return;
     atomic_store(&r->closing, true);
     network_close();
-    if (r->initialized) raop_destroy(r->server);
-    else free(r->server);
+    if (r->server) raop_destroy(r->server);
     if (r->dns) {
         dnssd_unregister_raop(r->dns);
         dnssd_unregister_airplay(r->dns);
@@ -149,14 +153,13 @@ JNIEXPORT jint JNICALL JNI(start)(JNIEnv *env, jobject self, jint ip, jint prefi
         .video_set_codec=codec, .audio_set_client_volume=initial, .audio_set_volume=volume,
         .conn_feedback=idle, .conn_reset=lost, .video_reset=reset, .video_pause=idle,
         .video_resume=idle, .mirror_video_running=running, .audio_flush=flush_audio,
-        .display_pin=display
+        .display_pin=display, .check_register=reject_registered
     };
     r->server = raop_init(&cb);
     if (!r->server) goto fail;
     raop_set_log_callback(r->server, silent, NULL);
     raop_set_log_level(r->server, 0);
     if (raop_init2(r->server, 0, addr, "")) goto fail;
-    r->initialized = true;
     raop_set_plist(r->server, "pin", 10000 + code);
     raop_set_plist(r->server, "hls", 0);
     raop_set_plist(r->server, "width", 1920);

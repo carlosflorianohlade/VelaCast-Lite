@@ -78,6 +78,9 @@ int __wrap_accept(int fd, struct sockaddr *a, socklen_t *n) {
 }
 
 int __wrap_connect(int fd, const struct sockaddr *a, socklen_t n) {
+    (void)fd;
+    (void)a;
+    (void)n;
     errno = EACCES;
     return -1;
 }

@@ -21,6 +21,12 @@ internal class Welcome(context: Context) : View(context) {
     private val text = Color.rgb(188,201,222)
     private val ice = Color.rgb(149,212,255)
     private val ink = Color.rgb(8,15,30)
+    private val backgroundGlow = RadialGradient(980f,342f,590f,0xff213663.toInt(),ink,Shader.TileMode.CLAMP)
+    private val clipShape = Path().apply { addRoundRect(0f,0f,204f,204f,14f,14f,Path.Direction.CW) }
+    private val gradMain = LinearGradient(45f,35f,162f,211f,
+        intArrayOf(0xffaecfff.toInt(),0xff358efc.toInt(),0xff3541c5.toInt(),0xff181745.toInt()),null,Shader.TileMode.CLAMP)
+    private val gradTeal = LinearGradient(5f,195f,113f,70f,0xff03245b.toInt(),0xff49ded4.toInt(),Shader.TileMode.CLAMP)
+    private val gradViolet = LinearGradient(100f,100f,146f,214f,0xffaea8ff.toInt(),0xff4524a7.toInt(),Shader.TileMode.CLAMP)
 
     fun update(next: State, value: String = "") {
         detail = value
@@ -55,7 +61,8 @@ internal class Welcome(context: Context) : View(context) {
         panel(751f,205f,417f,257f,24f,Color.rgb(11,20,40))
         panel(751f,205f,417f,257f,24f,0x88ccdeff.toInt(),3f)
         panel(901f,479f,120f,5f,3f,0x88ccdeff.toInt())
-        for (phone in listOf(false,true)) {
+        for (step in 0..1) {
+            val phone = step == 1
             if (phone) {
                 panel(720f,313f,110f,218f,21f,ink)
                 panel(720f,313f,110f,218f,21f,0xffd5e5fb.toInt(),3f)
@@ -68,15 +75,14 @@ internal class Welcome(context: Context) : View(context) {
                 translate(762f,216f)
                 scale(395f/204f,235f/204f)
             }
-            clipPath(Path().apply { addRoundRect(0f,0f,204f,204f,14f,14f,Path.Direction.CW) })
+            clipPath(clipShape)
             drawColor(Color.rgb(31,43,91))
             brush.style = Paint.Style.FILL
-            val colors = intArrayOf(0xffaecfff.toInt(),0xff358efc.toInt(),0xff3541c5.toInt(),0xff181745.toInt())
-            brush.shader = LinearGradient(45f,35f,162f,211f,colors,null,Shader.TileMode.CLAMP)
+            brush.shader = gradMain
             drawCircle(137f,163f,143f,brush)
-            brush.shader = LinearGradient(5f,195f,113f,70f,0xff03245b.toInt(),0xff49ded4.toInt(),Shader.TileMode.CLAMP)
+            brush.shader = gradTeal
             drawCircle(-4f,202f,120f,brush)
-            brush.shader = LinearGradient(100f,100f,146f,214f,0xffaea8ff.toInt(),0xff4524a7.toInt(),Shader.TileMode.CLAMP)
+            brush.shader = gradViolet
             drawCircle(191f,214f,112f,brush)
             restore()
         }
@@ -90,7 +96,7 @@ internal class Welcome(context: Context) : View(context) {
         translate((width-1280*factor)/2,(height-720*factor)/2)
         scale(factor,factor)
         brush.style = Paint.Style.FILL
-        brush.shader = RadialGradient(980f,342f,590f,0xff213663.toInt(),ink,Shader.TileMode.CLAMP)
+        brush.shader = backgroundGlow
         drawRect(0f,0f,1280f,720f,brush)
         panel(96f,71f,33f,23f,5f,ice,2.7f)
         panel(104f,79f,33f,23f,5f,ink)

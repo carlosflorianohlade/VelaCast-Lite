@@ -16,7 +16,7 @@ fun main() {
     check(clock.due(60000, 22000) == 120000L)
     check(clock.due(8000000, 25000) == 115000L)
     val ids = mutableSetOf<String>()
-    repeat(6) { cycle ->
+    repeat(10) { cycle ->
         val shown = java.util.concurrent.CountDownLatch(1)
         val engine = Engine { event,arg,_ ->
             if (event == -2 && arg in 0L..9999L) shown.countDown()
@@ -31,6 +31,17 @@ fun main() {
             val flags = air.getValue("features").split(",").map { it.removePrefix("0x").toLong(16) }
             check(flags[0] and 17L == 0L && flags[0] and 128L != 0L)
             check((flags[1] and 1024L != 0L) == (cycle % 2 == 0))
+            if (cycle == 2) {
+                // Rejecting a disallowed peer in accept() must not stop the server.
+                runCatching {
+                    Socket().use { intruder ->
+                        intruder.bind(InetSocketAddress("127.0.0.2", 0))
+                        intruder.connect(InetSocketAddress("127.0.0.1", port), 1000)
+                        intruder.soTimeout = 500
+                        intruder.getInputStream().read()
+                    }
+                }
+            }
             Socket().use {
                 it.connect(InetSocketAddress("127.0.0.1",port), 1000)
                 it.soTimeout = 2000
@@ -39,7 +50,11 @@ fun main() {
                     1 -> "GET /info RTSP/1.0"
                     2 -> "POST /pair-pin-start RTSP/1.0"
                     3, 5 -> "SETUP * RTSP/1.0"
-                    else -> "GET / HTTP/1.1"
+                    4 -> "GET / HTTP/1.1"
+                    6 -> "POST /pair-setup RTSP/1.0"
+                    7 -> "POST /fp-setup RTSP/1.0"
+                    8 -> "RECORD * RTSP/1.0"
+                    else -> "POST /pair-verify RTSP/1.0"
                 }
                 if (cycle == 5) {
                     it.getOutputStream().write(
@@ -53,11 +68,14 @@ fun main() {
                     }
                     check(shown.await(1, java.util.concurrent.TimeUnit.SECONDS))
                 }
-                it.getOutputStream().write((query + "\r\nCSeq: 2\r\nContent-Length: 0\r\n\r\n").toByteArray())
+                val payload = if (cycle == 9) ByteArray(68).also { b -> b[0] = 1; b[4] = 9; b[36] = 7 } else ByteArray(0)
+                it.getOutputStream().write((query + "\r\nCSeq: 2\r\nContent-Length: ${payload.size}\r\n\r\n").toByteArray())
+                if (payload.isNotEmpty()) it.getOutputStream().write(payload)
                 val response = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
                 val status = response.readLine()
-                check(status != null && status.contains(if (cycle >= 3) "403" else "200")) { status ?: "no response" }
-                if (cycle == 1) {
+                val expect403 = cycle in 3..8
+                check(status != null && status.contains(if (expect403) "403" else "200")) { status ?: "no response" }
+                if (cycle == 1 || cycle == 9) {
                     var length = 0
                     while (true) {
                         val line = response.readLine() ?: error("Incomplete headers")
@@ -65,24 +83,29 @@ fun main() {
                         if (line.startsWith("Content-Length:", true))
                             length = line.substringAfter(':').trim().toInt()
                     }
-                    check(length in 1..524288)
-                    val body = CharArray(length)
-                    var pos = 0
-                    while (pos < length) {
-                        val read = response.read(body, pos, length - pos)
-                        check(read > 0)
-                        pos += read
+                    if (cycle == 9) {
+                        // Unpaired key in pair-verify step 1 must be rejected (no 96-byte handshake body).
+                        check(length == 0) { "Unexpected pair-verify body length: $length" }
+                    } else {
+                        check(length in 1..524288)
+                        val body = CharArray(length)
+                        var pos = 0
+                        while (pos < length) {
+                            val read = response.read(body, pos, length - pos)
+                            check(read > 0)
+                            pos += read
+                        }
+                        check(String(body).contains(RECEIVER_NAME)) { "Receiver name mismatch" }
                     }
-                    check(String(body).contains(RECEIVER_NAME)) { "Receiver name mismatch" }
                 }
                 if (cycle == 2) check(shown.await(1,java.util.concurrent.TimeUnit.SECONDS))
             }
         } finally { engine.stop(); engine.stop() }
     }
-    println("PASS  JNI lifecycle, local RTSP, receiver name, PIN display alone denied SETUP, ephemeral identities, TXT, AVC/HEVC headers, timing")
+    println("PASS  JNI lifecycle, peer rejection survival, pre-auth RTSP allowlist, pair-verify key check, ephemeral identities, TXT, AVC/HEVC headers, timing")
 }
 
-// Simulate a busy decoder on the TCL. Keep the new key picture and
+// Simulate a busy TV hardware decoder. Keep the new key picture and
 // its successors, even with multiple rotations between two polls.
 private fun rotationTest(avc: ByteArray, hevc: ByteArray) {
     val portrait = Size(500,1080)

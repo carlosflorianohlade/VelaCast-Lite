@@ -22,7 +22,7 @@ private fun ConnectivityManager.lan(): Lan? {
         !(caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
           caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) return null
     val links = getLinkProperties(net) ?: return null
-    val local = links.linkAddresses.singleOrNull { it.address is Inet4Address && it.address.isSiteLocalAddress }
+    val local = links.linkAddresses.firstOrNull { it.address is Inet4Address && it.address.isSiteLocalAddress }
         ?: return null
     val gateway = links.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway
     return Lan(net,ByteBuffer.wrap(local.address.address).int,local.prefixLength,
@@ -90,14 +90,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onPause() {
         resumed = false
-        network.unregisterNetworkCallback(watch)
+        runCatching { network.unregisterNetworkCallback(watch) }
         end(State.PAUSED)
         super.onPause()
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) { surfaceReady = true; refresh() }
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
-    override fun surfaceDestroyed(holder: SurfaceHolder) { surfaceReady = false; end(State.PAUSED) }
+    override fun surfaceDestroyed(holder: SurfaceHolder) { surfaceReady = false; end(State.PAUSED, syncVideo = true) }
 
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
         if (code == KeyEvent.KEYCODE_BACK && session != null && screen.state in
@@ -153,7 +153,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         writer.println(prefix + "VelaVideo " + (session?.player?.stats() ?: lastStatus))
     }
 
-    private fun end(state: State) {
+    private fun end(state: State, syncVideo: Boolean = false) {
         deadline()
         manual = state == State.PAUSED || state == State.FAILED || state == State.DECODER
         val previous = session
@@ -163,6 +163,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         screen.update(state)
         if (previous != null) {
             previous.player.cancel()
+            if (syncVideo) previous.player.awaitVideoRelease(1000)
             registrations.forEach { runCatching { nsd.unregisterService(it) } }
             registrations.clear()
             audioManager.abandonAudioFocusRequest(focus)

@@ -54,11 +54,16 @@ appears on the sender, including notifications. Consider enabling Focus.
   untrusted networks. This project has not received an independent security audit.
 - The checked-in build transforms in [scripts/adapt.py](scripts/adapt.py)
   apply to pinned UxPlay sources. They restrict control to RTSP, limit a
-  control request to 512 KiB and a mirror payload to 2 MiB, and gate SETUP
-  on both upstream success checks. The build uses the pairing module and
-  associated RTSP handlers from UxPlay commit 026f9ba alongside the 1.73.7
-  receiver. This incorporates the upstream PIN framing fix. Registered
-  clients are disabled. The application stores no trusted-client database.
+  control request to 512 KiB and a mirror payload to 2 MiB, keep the RTSP
+  and mirror listeners alive when a disallowed peer is rejected in accept,
+  disable legacy passwordless `/pair-setup`, and allow only `OPTIONS`,
+  `/info`, `/pair-pin-start`, `/pair-setup-pin` and `/pair-verify` until
+  both upstream pairing checks succeed on the connection. The build uses
+  the pairing module and associated RTSP handlers from UxPlay commit
+  026f9ba alongside the 1.73.7 receiver. This incorporates the upstream
+  PIN framing fix. Registered clients are explicitly rejected by callback,
+  so `pair-verify` only accepts the key bound during `pair-setup-pin` on
+  the current connection. The application stores no trusted-client database.
   The JNI layer bounds media transfers. The video queue holds up to 45
   packets or 8 MiB, whichever comes first. The audio queue holds 48 packets.
   On video overload, the receiver discards the backlog and waits for a new

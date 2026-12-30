@@ -31,6 +31,8 @@ Vedi [come funzionano i controlli](../SECURITY.md).
 
 ## Stato della versione
 
-La versione 1.0.0-rc5 è destinata alle prove. La compilazione e i test su PC
-non attestano il funzionamento dei codec hardware, della duplicazione o della
-rotazione su un determinato modello di TV.
+La versione 1.0.0-rc6 rafforza il filtro RTSP prima dell’associazione,
+la verifica della chiave in `pair-verify` e la resistenza del server ai
+tentativi di connessione da altri dispositivi sulla rete locale. La
+compilazione e i test su PC non attestano automaticamente la compatibilità
+su ogni modello di TV o decoder hardware.

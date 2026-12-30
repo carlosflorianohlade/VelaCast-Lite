@@ -57,10 +57,13 @@ Use a distinct application ID for independently signed variants if desired.
 
 - scripts/test builds the actual native core and Kotlin JNI entry points for
   the host. It checks lifecycle, TXT fields, local discovery metadata, RTSP
-  OPTIONS and info, PIN callback, refusal of SETUP before pairing, including after a PIN is displayed and refusal of
-  HTTP. It also checks timing and Annex B configuration parsing. A separate C
-  test covers private prefixes, sender selection, pairing message limits,
-  invalid interfaces and native destination controls.
+  OPTIONS and info, PIN callback, survival after rejecting a disallowed peer,
+  refusal of SETUP, legacy `/pair-setup`, `/fp-setup`, `RECORD` and HTTP
+  before pairing (including after a PIN is displayed), and rejection of an
+  unpaired key in `pair-verify`. It also checks timing and Annex B
+  configuration parsing. A separate C test covers private prefixes, sender
+  selection, pairing message limits, invalid interfaces and native
+  destination controls.
 - scripts/verify checks the signed artifact, permissions, TV entry point,
   minimum SDK, library list, 16 KiB alignment, non-executable stack,
   RELRO, immediate symbol binding and expected JNI exports. It looks for
